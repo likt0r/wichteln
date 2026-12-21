@@ -17,9 +17,9 @@
       <footer class="p-4 flex justify-center">
         <ULocaleSelect
           :model-value="locale"
-          :locales="locales"
+          :locales="selectLocales"
           class="w-40"
-          @update:model-value="setLocale"
+          @update:model-value="onLocaleChange"
         />
       </footer>
     </div>
@@ -27,5 +27,17 @@
 </template>
 
 <script setup lang="ts">
+import * as uiLocales from "@nuxt/ui/locale";
+
 const { locale, locales, setLocale } = useI18n();
+
+// ULocaleSelect expects Nuxt UI locale objects, so map the configured i18n locales to them.
+const selectLocales = computed(() =>
+  locales.value.map((l) => uiLocales[l.code]),
+);
+
+function onLocaleChange(value: string) {
+  const match = locales.value.find((l) => l.code === value);
+  if (match) setLocale(match.code);
+}
 </script>
