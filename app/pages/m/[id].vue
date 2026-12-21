@@ -1,7 +1,7 @@
 <template>
   <UContainer class="py-10">
     <div v-if="pending" class="text-center">Lade...</div>
-    <div v-else-if="error" class="text-center text-red-500">
+    <div v-else-if="error" class="text-center text-red-500" data-testid="member-invalid">
       Ungültiger Link
     </div>
     <div v-else>
@@ -23,7 +23,7 @@
         </div>
 
         <div class="py-12 px-6 text-center">
-          <div v-if="data?.group?.status === 'open'">
+          <div v-if="data?.group?.status === 'open'" data-testid="member-waiting">
             <div class="mb-6 flex justify-center">
               <UIcon
                 name="i-lucide-hourglass"
@@ -36,13 +36,14 @@
             </p>
           </div>
 
-          <div v-else-if="data?.target">
+          <div v-else-if="data?.target" data-testid="member-result">
             <p class="text-xl mb-6 text-neutral-600 dark:text-neutral-300">
               {{ $t('member.result.title') }}
             </p>
 
             <div
               class="relative group max-w-md mx-auto cursor-pointer"
+              data-testid="reveal-card"
               @click="revealed = !revealed"
             >
               <div
@@ -62,6 +63,7 @@
                     class="w-16 h-16 text-green-600 dark:text-green-400"
                   />
                   <span
+                    data-testid="reveal-target"
                     class="text-4xl md:text-5xl font-bold text-neutral-900 dark:text-white tracking-tight break-all"
                     >{{ data.target.name }}</span
                   >
@@ -92,7 +94,7 @@
             </p>
           </div>
 
-          <div v-else>
+          <div v-else data-testid="member-error">
             <p class="text-red-500">
               {{ $t('member.error') }}
             </p>

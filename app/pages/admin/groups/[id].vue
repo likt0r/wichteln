@@ -76,6 +76,7 @@
               variant="soft"
               icon="i-lucide-repeat"
               :loading="startingNextRound"
+              data-testid="admin-start-next-round"
               @click="startNextRound"
             >
               {{ $t("group.nextRound.button") }}
@@ -122,6 +123,7 @@
                   :placeholder="$t('group.addMember.placeholder')"
                   class="flex-1"
                   :ui="{ root: 'bg-white/50 dark:bg-black/50' }"
+                  data-testid="admin-add-member-input"
                 />
                 <UButton
                   type="submit"
@@ -130,6 +132,7 @@
                   color="primary"
                   variant="soft"
                   icon="i-lucide-plus"
+                  data-testid="admin-add-member-submit"
                 >
                   {{ $t("group.addMember.button") }}
                 </UButton>
@@ -164,6 +167,7 @@
                 size="lg"
                 class="font-bold"
                 :loading="drawing"
+                data-testid="admin-start-draw"
                 @click="startDraw"
               >
                 {{ $t("group.actions.startDraw") }}
@@ -214,6 +218,7 @@
                   <tr
                     v-for="row in rows"
                     :key="row.id"
+                    data-testid="admin-member-row"
                     class="border-b border-neutral-200/40 dark:border-white/5 transition-colors"
                     :class="{
                       'bg-primary-500/10 outline-2 outline-dashed outline-primary-500 -outline-offset-2':
@@ -225,7 +230,7 @@
                     @dragleave="dropTarget === row.id && (dropTarget = null)"
                     @drop.prevent="onDrop(row.id)"
                   >
-                    <td class="py-2 pr-4 font-medium whitespace-nowrap">{{ row.name }}</td>
+                    <td class="py-2 pr-4 font-medium whitespace-nowrap" data-testid="admin-row-giver">{{ row.name }}</td>
                     <td class="py-2 pr-4">
                       <div v-if="editable" class="flex flex-wrap items-center gap-2">
                         <span
@@ -246,6 +251,7 @@
                           icon="i-lucide-gift"
                           class="w-40 sm:w-48"
                           :ui="{ base: 'bg-white/50 dark:bg-black/50' }"
+                          :data-testid="`admin-receiver-${row.id}`"
                           @update:model-value="(v) => onAssign(row.id, v as string)"
                         />
                         <span
@@ -310,6 +316,7 @@
                         :aria-label="$t('group.removeMember.button', { name: row.name })"
                         :title="$t('group.removeMember.button', { name: row.name })"
                         :loading="removing === row.id"
+                        data-testid="admin-remove-member"
                         @click="removeMember(row.id, row.name)"
                       />
                     </td>
@@ -336,7 +343,7 @@
                 </p>
               </div>
               <div class="flex gap-2">
-                <UButton color="neutral" variant="ghost" @click="resetDraft">
+                <UButton color="neutral" variant="ghost" data-testid="admin-reset-assignments" @click="resetDraft">
                   {{ $t("admin.edit.reset") }}
                 </UButton>
                 <UButton
@@ -344,6 +351,7 @@
                   icon="i-lucide-save"
                   :disabled="invalid"
                   :loading="saving"
+                  data-testid="admin-save-assignments"
                   @click="save"
                 >
                   {{ $t("admin.edit.save") }}
@@ -358,10 +366,10 @@
     <UModal v-model:open="confirmState.open" :title="confirmState.title" :description="confirmState.description">
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton color="neutral" variant="ghost" @click="closeConfirm(false)">
+          <UButton color="neutral" variant="ghost" data-testid="admin-confirm-cancel" @click="closeConfirm(false)">
             {{ $t("group.confirm.cancel") }}
           </UButton>
-          <UButton color="primary" @click="closeConfirm(true)">
+          <UButton color="primary" data-testid="admin-confirm-ok" @click="closeConfirm(true)">
             {{ $t("group.confirm.confirm") }}
           </UButton>
         </div>

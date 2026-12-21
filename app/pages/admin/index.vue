@@ -15,6 +15,7 @@
           color="neutral"
           variant="ghost"
           icon="i-lucide-log-out"
+          data-testid="admin-logout"
           @click="logout"
         >
           {{ $t("admin.logout") }}
@@ -50,8 +51,9 @@
             class="w-full"
             :ui="{ root: 'bg-white/50 dark:bg-black/50' }"
             autofocus
+            data-testid="admin-password"
           />
-          <p v-if="loginError" class="text-sm text-error text-center">
+          <p v-if="loginError" class="text-sm text-error text-center" data-testid="admin-login-error">
             {{ loginError }}
           </p>
           <UButton
@@ -61,6 +63,7 @@
             color="primary"
             :loading="loggingIn"
             :disabled="!password"
+            data-testid="admin-login-submit"
           >
             {{ $t("admin.login.button") }}
           </UButton>
@@ -81,6 +84,7 @@
               icon="i-lucide-search"
               class="w-full sm:w-64"
               :ui="{ root: 'bg-white/50 dark:bg-black/50' }"
+              data-testid="admin-groups-search"
             />
           </div>
 
@@ -96,7 +100,7 @@
           </div>
 
           <div v-else class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full text-sm" data-testid="admin-groups-table">
               <thead>
                 <tr
                   class="text-left text-xs uppercase tracking-wide text-neutral-500 border-b border-neutral-200/60 dark:border-white/10"
@@ -119,6 +123,7 @@
                 <tr
                   v-for="g in filteredGroups"
                   :key="g.id"
+                  data-testid="admin-group-row"
                   class="border-b border-neutral-200/40 dark:border-white/5 hover:bg-white/40 dark:hover:bg-white/5 cursor-pointer"
                   @click="navigateTo(`/admin/groups/${g.id}`)"
                 >

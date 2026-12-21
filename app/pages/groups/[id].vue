@@ -83,6 +83,7 @@
                     :placeholder="$t('group.addMember.placeholder')"
                     class="flex-1"
                     :ui="{ root: 'bg-white/50 dark:bg-black/50' }"
+                    data-testid="add-member-input"
                   />
                   <UButton
                     type="submit"
@@ -90,6 +91,7 @@
                     color="primary"
                     variant="soft"
                     icon="i-lucide-plus"
+                    data-testid="add-member-submit"
                     >{{ $t("group.addMember.button") }}</UButton
                   >
                 </form>
@@ -142,16 +144,19 @@
                     v-model="showResults"
                     :label="$t('group.actions.showResults')"
                     class="shrink-0"
+                    data-testid="toggle-results"
                   />
                 </div>
 
                 <ul
                   v-if="showResults"
+                  data-testid="results-list"
                   class="mt-4 divide-y divide-neutral-200/60 dark:divide-white/10 rounded-xl bg-white/50 dark:bg-black/30 border border-white/20"
                 >
                   <li
                     v-for="pair in pairings"
                     :key="pair.id"
+                    data-testid="result-row"
                     class="px-4 py-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-3"
                   >
                     <span class="font-medium truncate">{{ pair.giver }}</span>
@@ -187,6 +192,7 @@
                   size="xl"
                   :loading="drawing"
                   class="font-bold"
+                  data-testid="start-draw"
                   @click="draw(false)"
                 >
                   {{ $t("group.actions.startDraw") }}
@@ -203,6 +209,7 @@
                   variant="ghost"
                   :loading="drawing"
                   icon="i-lucide-refresh-cw"
+                  data-testid="redraw"
                   @click="draw(true)"
                 >
                   {{ $t("group.actions.redraw") }}
@@ -228,6 +235,7 @@
                   variant="soft"
                   trailing-icon="i-lucide-arrow-right"
                   :to="roundUrl(group.nextRound)"
+                  data-testid="goto-next-round"
                 >
                   {{ $t("group.nextRound.goTo", { n: group.nextRound.round }) }}
                 </UButton>
@@ -242,6 +250,7 @@
                     variant="soft"
                     icon="i-lucide-repeat"
                     :loading="startingNextRound"
+                    data-testid="start-next-round"
                     @click="startNextRound"
                   >
                     {{ $t("group.nextRound.button") }}
@@ -271,10 +280,11 @@
               <li
                 v-for="member in group?.members"
                 :key="member.id ?? member.name"
+                data-testid="member-row"
                 class="p-3 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 flex justify-between items-center transition-colors hover:bg-white/60 dark:hover:bg-white/10"
               >
                 <div class="flex items-center gap-2">
-                  <span class="font-medium">{{ member.name }}</span>
+                  <span class="font-medium" data-testid="member-name">{{ member.name }}</span>
                 </div>
 
                 <div
@@ -286,6 +296,7 @@
                     color="neutral"
                     variant="ghost"
                     icon="i-lucide-link"
+                    data-testid="member-copy-link"
                     @click="copyToClipboard(getMemberUrl(member.id))"
                   >
                     {{ $t("group.actions.copyLink") }}
@@ -299,6 +310,7 @@
                     :aria-label="$t('group.removeMember.button', { name: member.name })"
                     :title="$t('group.removeMember.button', { name: member.name })"
                     :loading="removing === member.id"
+                    data-testid="member-remove"
                     @click="removeMember(member.id, member.name)"
                   />
                 </div>
@@ -321,10 +333,10 @@
     >
       <template #footer>
         <div class="flex justify-end gap-2">
-          <UButton color="neutral" variant="ghost" @click="onCancel">{{
+          <UButton color="neutral" variant="ghost" data-testid="confirm-cancel" @click="onCancel">{{
             $t("group.confirm.cancel")
           }}</UButton>
-          <UButton color="primary" @click="onConfirm">{{
+          <UButton color="primary" data-testid="confirm-ok" @click="onConfirm">{{
             $t("group.confirm.confirm")
           }}</UButton>
         </div>

@@ -69,6 +69,23 @@ yarn install
 bun install
 ```
 
+### Tests
+
+```bash
+# Unit tests (bun)
+bun run test:unit
+
+# Install Playwright browser (once)
+bunx playwright install chromium
+
+# E2E + API tests (builds app, then runs Playwright)
+bun run test:e2e
+```
+
+Notes:
+- E2E tests start two local app servers (ports 3100/3101) with isolated SQLite DB files under `test-results/`.
+- To use a specific Chromium binary locally, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
 ### Development Server
 
 Start the development server on `http://localhost:3000`:
