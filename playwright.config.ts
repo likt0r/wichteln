@@ -1,0 +1,57 @@
+import { defineConfig, devices } from '@playwright/test'
+
+const appSecret = 'e2e-app-secret-0123456789abcdef0123456789'
+const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+
+export default defineConfig({
+  testDir: './tests',
+  testMatch: ['api/**/*.spec.ts', 'e2e/**/*.spec.ts'],
+  fullyParallel: false,
+  workers: 2,
+  retries: process.env.CI ? 1 : 0,
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
+  use: {
+    baseURL: 'http://localhost:3100',
+    locale: 'en-US',
+    trace: 'on-first-retry',
+    ...(chromiumExecutable ? { launchOptions: { executablePath: chromiumExecutable } } : {}),
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
+  webServer: [
+    {
+      command: 'mkdir -p test-results && rm -f test-results/e2e.db && bun server/database/migrate.ts && bun .output/server/index.mjs',
+      url: 'http://localhost:3100',
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        ...process.env,
+        PORT: '3100',
+        SQLITE_DB_PATH: 'test-results/e2e.db',
+        NUXT_ADMIN_PASSWORD: 'e2e-admin-password',
+        NUXT_APP_SECRET: appSecret,
+        NITRO_PORT: '3100',
+      },
+    },
+    {
+      command: 'mkdir -p test-results && rm -f test-results/e2e-noadmin.db && bun server/database/migrate.ts && bun .output/server/index.mjs',
+      url: 'http://localhost:3101',
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        ...process.env,
+        PORT: '3101',
+        SQLITE_DB_PATH: 'test-results/e2e-noadmin.db',
+        NUXT_ADMIN_PASSWORD: '',
+        NUXT_APP_SECRET: appSecret,
+        NITRO_PORT: '3101',
+      },
+    },
+  ],
+})

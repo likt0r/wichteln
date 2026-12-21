@@ -21,6 +21,7 @@
               :ui="{ root: 'bg-white/50 dark:bg-black/50 backdrop-blur-sm' }"
               class="w-full"
               icon="i-lucide-trees"
+              data-testid="home-group-name"
             />
           </UFormField>
 
@@ -32,6 +33,7 @@
             color="primary"
             variant="solid"
             class="font-bold transition-transform hover:scale-[1.02]"
+            data-testid="home-create-group"
           >
             {{ $t('home.createButton') }}
           </UButton>

@@ -24,3 +24,7 @@ logs
 !.env.example
 sqlite.db
 sqlite.db-journal
+
+# Test artifacts
+test-results/
+playwright-report/
