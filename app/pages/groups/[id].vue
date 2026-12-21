@@ -394,6 +394,7 @@ async function addMember() {
     await $fetch(`/api/groups/${route.params.id}/members`, {
       method: "POST",
       body: { name: newMemberName.value },
+      headers: authHeaders(),
     });
     newMemberName.value = "";
     toast.add({ title: t("group.addMember.toast.success") });

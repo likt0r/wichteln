@@ -1,33 +1,49 @@
 import { test, expect } from '@playwright/test'
 import {
   addMember,
+  adminLogin,
+  ADMIN_PASSWORD,
   BASE_URL,
+  cookieFromSetCookie,
   createGroup,
   deleteMember,
   drawGroup,
   getGroup,
+  randomIp,
 } from '../helpers'
 
 test.describe('Member management API', () => {
-  test('add member by name to open group (public, known limitation)', async ({ request }) => {
+  test('add member by name requires auth', async ({ request }) => {
     const g = await createGroup(request)
-    const res = await addMember(request, g.id, { name: 'Alice' })
-    expect(res.status()).toBe(200)
-    const body = await res.json()
+    const noAuth = await addMember(request, g.id, { name: 'Alice' })
+    expect(noAuth.status()).toBe(401)
+
+    const wrong = await addMember(request, g.id, { name: 'Alice' }, { token: 'bad' })
+    expect(wrong.status()).toBe(401)
+
+    const ok = await addMember(request, g.id, { name: 'Alice' }, { token: g.adminToken })
+    expect(ok.status()).toBe(200)
+    const body = await ok.json()
     expect(body.name).toBe('Alice')
     expect(body.groupId).toBe(g.id)
     expect(body.id).toBeTruthy()
   })
 
-  test.fixme('POST /api/groups/:id/members with {name} should require auth (known gap)', async ({ request }) => {
+  test('add member by name works with global admin session', async ({ request }) => {
     const g = await createGroup(request)
-    const res = await addMember(request, g.id, { name: 'Intruder' })
-    expect(res.status()).toBe(401)
+    const login = await adminLogin(request, ADMIN_PASSWORD, { xForwardedFor: randomIp() })
+    expect(login.status()).toBe(200)
+    const cookie = cookieFromSetCookie(login.headers()['set-cookie'] ?? null)
+    const res = await request.post(`${BASE_URL}/api/groups/${g.id}/members`, {
+      data: { name: 'Alice' },
+      headers: { Cookie: cookie },
+    })
+    expect(res.status()).toBe(200)
   })
 
   test('rejects add member with missing name', async ({ request }) => {
     const g = await createGroup(request)
-    const res = await addMember(request, g.id, {})
+    const res = await addMember(request, g.id, {}, { token: g.adminToken })
     expect(res.status()).toBe(400)
   })
 
@@ -94,8 +110,8 @@ test.describe('Member management API', () => {
 
   test('delete member requires auth and works with group token', async ({ request }) => {
     const g = await createGroup(request)
-    const m = await (await addMember(request, g.id, { name: 'A' })).json()
-    await addMember(request, g.id, { name: 'B' })
+    const m = await (await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })).json()
+    await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
 
     const noAuth = await deleteMember(request, g.id, m.id)
     expect(noAuth.status()).toBe(401)
@@ -112,8 +128,8 @@ test.describe('Member management API', () => {
 
   test('cannot delete member from drawn group', async ({ request }) => {
     const g = await createGroup(request)
-    const m = await (await addMember(request, g.id, { name: 'A' })).json()
-    await addMember(request, g.id, { name: 'B' })
+    const m = await (await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })).json()
+    await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
     await drawGroup(request, g.id, { token: g.adminToken })
     const res = await deleteMember(request, g.id, m.id, { token: g.adminToken })
     expect(res.status()).toBe(403)

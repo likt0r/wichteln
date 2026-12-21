@@ -3,10 +3,6 @@ import { groups, members } from "../../database/schema";
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id");
-  const token =
-    getHeader(event, "Authorization")?.replace("Bearer ", "") ||
-    getQuery(event).token;
-
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: "ID required" });
   }
@@ -17,7 +13,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "Group not found" });
   }
 
-  const isAdmin = group.adminToken === token;
+  const isAdmin = isGroupAdmin(event, group, { queryToken: true });
 
   const groupMembers = await db
     .select()

@@ -7,6 +7,7 @@ import {
   BASE_URL,
   cookieFromSetCookie,
   createGroup,
+  LOCKOUT_BASE_URL,
   NOADMIN_BASE_URL,
   randomIp,
 } from '../helpers'
@@ -95,13 +96,28 @@ test.describe('Global admin API', () => {
     const locked = await adminLogin(request, ADMIN_PASSWORD, { xForwardedFor: ip })
     expect(locked.status()).toBe(429)
   })
+})
 
-  test.fixme('lockout should not be bypassable by changing X-Forwarded-For (known gap)', async ({ request }) => {
-    const ip = randomIp()
+test.describe.serial('Admin login lockout (trustProxyHops=0)', () => {
+  test('X-Forwarded-For spoofing does not bypass lockout', async ({ request }) => {
+    const wrongIp = randomIp()
     for (let i = 0; i < 5; i++) {
-      await adminLogin(request, 'wrong', { xForwardedFor: ip })
+      const res = await adminLogin(request, 'wrong', { baseURL: LOCKOUT_BASE_URL, xForwardedFor: wrongIp })
+      // 401 on fresh state; 429 if a previous repeat already locked this shared server IP
+      expect([401, 429]).toContain(res.status())
     }
-    const differentIp = await adminLogin(request, ADMIN_PASSWORD, { xForwardedFor: randomIp() })
-    expect(differentIp.status()).toBe(429)
+
+    // Different XFF, correct password: must still be locked (XFF is ignored with hops=0;
+    // under Bun there is no socket address, so all clients share one bucket)
+    const spoofed = await adminLogin(request, ADMIN_PASSWORD, {
+      baseURL: LOCKOUT_BASE_URL,
+      xForwardedFor: randomIp(),
+    })
+    expect(spoofed.status()).toBe(429)
+  })
+
+  test('lockout remains active for the real socket IP', async ({ request }) => {
+    const res = await adminLogin(request, ADMIN_PASSWORD, { baseURL: LOCKOUT_BASE_URL, xForwardedFor: randomIp() })
+    expect(res.status()).toBe(429)
   })
 })

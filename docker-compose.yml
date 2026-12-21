@@ -11,6 +11,8 @@ services:
       - NUXT_APP_SECRET=${NUXT_APP_SECRET:-}
       # Password for the admin overview at /admin (disabled if empty)
       - NUXT_ADMIN_PASSWORD=${NUXT_ADMIN_PASSWORD:-}
+      # Number of trusted reverse proxies in front of the app (0 = ignore X-Forwarded-For)
+      - NUXT_TRUST_PROXY_HOPS=${NUXT_TRUST_PROXY_HOPS:-0}
 
 volumes:
   sqlite_data_2:

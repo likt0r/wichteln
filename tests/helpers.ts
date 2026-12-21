@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 
 export const BASE_URL = process.env.E2E_BASE_URL ?? 'http://localhost:3100'
 export const NOADMIN_BASE_URL = process.env.E2E_NOADMIN_BASE_URL ?? 'http://localhost:3101'
+export const LOCKOUT_BASE_URL = process.env.E2E_LOCKOUT_BASE_URL ?? 'http://localhost:3102'
 export const ADMIN_PASSWORD = process.env.NUXT_ADMIN_PASSWORD ?? 'e2e-admin-password'
 
 export function uniqueName(prefix: string) {
