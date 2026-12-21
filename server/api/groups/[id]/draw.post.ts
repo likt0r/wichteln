@@ -4,23 +4,22 @@ import { groups, members } from "../../../database/schema";
 export default defineEventHandler(async (event) => {
   const groupId = getRouterParam(event, "id");
 
-  let token = getHeader(event, "Authorization")?.replace("Bearer ", "");
-  let force = false;
-
+  let body: { token?: unknown; force?: unknown } | null = null;
   try {
-    const body = await readBody(event);
-    token = token || body?.token;
-    force = body?.force === true;
+    body = await readBody(event);
   } catch {
     // ignore missing/invalid body
   }
+
+  const bodyToken = typeof body?.token === "string" ? body.token : null;
+  const force = body?.force === true;
 
   if (!groupId) throw createError({ statusCode: 400 });
 
   const group = await db.select().from(groups).where(eq(groups.id, groupId)).get();
   if (!group) throw createError({ statusCode: 404 });
 
-  if (group.adminToken !== token && !(await isAdminAuthenticated(event))) {
+  if (!(await canManageGroup(event, group, { bodyToken }))) {
     throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
   }
 

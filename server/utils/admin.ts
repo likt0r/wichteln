@@ -1,5 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { H3Event } from "h3";
+import { clientIp } from "./clientIp";
+import { LoginLimiter } from "./loginLimiter";
 
 /**
  * Global admin overview, protected by the NUXT_ADMIN_PASSWORD env variable.
@@ -10,10 +12,14 @@ type AdminSessionData = { admin?: boolean };
 
 const SESSION_MAX_AGE = 60 * 60 * 12; // 12 hours
 
-// Brute-force protection: max failed logins per client within the window
-const MAX_FAILED_ATTEMPTS = 5;
-const LOCK_WINDOW_MS = 15 * 60 * 1000;
-const failedLogins = new Map<string, { count: number; firstAt: number }>();
+const WINDOW_MS = 15 * 60 * 1000;
+export const loginLimiter = new LoginLimiter({
+  perIpLimit: 5,
+  perIpWindowMs: WINDOW_MS,
+  globalLimit: 100,
+  globalWindowMs: WINDOW_MS,
+  maxEntries: 10_000,
+});
 
 function adminPassword(): string {
   return String(useRuntimeConfig().adminPassword || "");
@@ -68,30 +74,26 @@ export function checkAdminPassword(input: string): boolean {
   return timingSafeEqual(sha256(input), sha256(adminPassword()));
 }
 
+function trustProxyHops(): number {
+  const raw = (useRuntimeConfig() as { trustProxyHops?: unknown }).trustProxyHops;
+  const n = typeof raw === "number" ? raw : Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
 function clientKey(event: H3Event): string {
-  return getRequestIP(event, { xForwardedFor: true }) || "unknown";
+  const xff = getHeader(event, "x-forwarded-for");
+  const remote = event.node.req.socket.remoteAddress;
+  return clientIp(xff, remote, trustProxyHops());
 }
 
 export function isLoginLocked(event: H3Event): boolean {
-  const entry = failedLogins.get(clientKey(event));
-  if (!entry) return false;
-  if (Date.now() - entry.firstAt > LOCK_WINDOW_MS) {
-    failedLogins.delete(clientKey(event));
-    return false;
-  }
-  return entry.count >= MAX_FAILED_ATTEMPTS;
+  return loginLimiter.isLocked(clientKey(event));
 }
 
 export function recordFailedLogin(event: H3Event): void {
-  const key = clientKey(event);
-  const entry = failedLogins.get(key);
-  if (!entry || Date.now() - entry.firstAt > LOCK_WINDOW_MS) {
-    failedLogins.set(key, { count: 1, firstAt: Date.now() });
-  } else {
-    entry.count++;
-  }
+  loginLimiter.recordFailure(clientKey(event));
 }
 
 export function resetFailedLogins(event: H3Event): void {
-  failedLogins.delete(clientKey(event));
+  loginLimiter.resetIp(clientKey(event));
 }

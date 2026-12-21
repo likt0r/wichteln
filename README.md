@@ -23,9 +23,9 @@ This application automates the "drawing names from a hat" part, allowing you to 
 
 This application allows you to manage the entire process:
 
-1.  **Create a Group**: An organizer creates a new Wichteln group and receives an **Admin Link** (to manage the draw) and a **Share Link**.
-2.  **Join**: Participants use the Share Link to join the group by entering their name. They get a unique, private link to view their dashboard.
-3.  **Draw**: Once everyone has joined, the Admin clicks the "Draw" button.
+1.  **Create a Group**: An organizer creates a new Wichteln group and receives an **Admin Link** to manage it.
+2.  **Add participants**: The admin adds participants and sends each person their personal link.
+3.  **Draw**: Once everyone has been added, the admin clicks the "Draw" button.
 4.  **Assign**: The system randomly shuffles the members and assigns each person a target.
     - _Algorithm_: It uses a circular assignment (A -> B -> C -> A) based on a shuffled list, ensuring no one draws themselves and everyone receives exactly one gift.
 5.  **Reveal**: Participants check their private dashboard to see who they need to buy a gift for.
@@ -44,6 +44,7 @@ The application is configured via environment variables:
 - `SQLITE_DB_PATH`: Path to the SQLite database file (default: `sqlite.db`)
 - `NUXT_ADMIN_PASSWORD`: Password for the admin overview at `/admin`. If not set, the admin overview is disabled. Use a long, random password.
 - `NUXT_APP_SECRET`: Secret (at least 32 characters) used to sign OG image URLs and the admin session cookie. The Docker image generates a random one on each start if unset, which logs out admins and invalidates shared preview images after a restart, so set a fixed value in production.
+- `NUXT_TRUST_PROXY_HOPS`: Number of reverse proxies in front of the app that you trust to set `X-Forwarded-For` (default: `0`). Set this to the number of proxies (typically `1`) so login rate limiting uses the real client IP. With `0`, `X-Forwarded-For` is ignored (safe default). With `0`, all clients share one rate-limit bucket (behind a proxy they all have the proxy's IP, and the Bun runtime does not expose the client's socket address), so 5 failed logins from anyone lock the admin login for everyone for 15 minutes. In addition, at most 100 failed logins per 15 minutes are allowed in total.
 
 ### Admin overview
 

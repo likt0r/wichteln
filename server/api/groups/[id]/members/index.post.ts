@@ -17,6 +17,10 @@ export default defineEventHandler(async (event) => {
   const group = await db.select().from(groups).where(eq(groups.id, groupId)).get();
   if (!group) throw createError({ statusCode: 404, statusMessage: "Group not found" });
 
+  if (!(await canManageGroup(event, group))) {
+    throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
+  }
+
   if (group.status !== "open") {
     throw createError({ statusCode: 403, statusMessage: "Group is already closed/drawn" });
   }
@@ -25,9 +29,6 @@ export default defineEventHandler(async (event) => {
   let personId: string | null = null;
 
   if (typeof body?.personId === "string") {
-    if (!(await canManageGroup(event, group))) {
-      throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
-    }
     const roundMembers = await db.select().from(members).where(eq(members.groupId, groupId)).all();
     const former = (await formerParticipants(group, roundMembers)).find(
       (p) => p.personId === body.personId

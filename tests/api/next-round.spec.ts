@@ -10,8 +10,8 @@ import {
 test.describe('Next round API', () => {
   test('next-round requires auth', async ({ request }) => {
     const g = await createGroup(request)
-    await addMember(request, g.id, { name: 'A' })
-    await addMember(request, g.id, { name: 'B' })
+    await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })
+    await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
     await drawGroup(request, g.id, { token: g.adminToken })
     const res = await nextRound(request, g.id)
     expect(res.status()).toBe(401)
@@ -19,8 +19,8 @@ test.describe('Next round API', () => {
 
   test('next-round requires drawn group', async ({ request }) => {
     const g = await createGroup(request)
-    await addMember(request, g.id, { name: 'A' })
-    await addMember(request, g.id, { name: 'B' })
+    await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })
+    await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
     const res = await nextRound(request, g.id, { token: g.adminToken })
     expect(res.status()).toBe(400)
   })

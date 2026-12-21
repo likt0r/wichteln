@@ -8,6 +8,9 @@ export default defineNuxtConfig({
     // Password for the global admin overview (/admin). Set via NUXT_ADMIN_PASSWORD.
     // Leave empty to disable the admin overview.
     adminPassword: "",
+    // Number of trusted reverse proxies in front of the app for client IP detection.
+    // Set via NUXT_TRUST_PROXY_HOPS. 0 = ignore X-Forwarded-For (safe default).
+    trustProxyHops: 0,
   },
   future: {
     compatibilityVersion: 4,
