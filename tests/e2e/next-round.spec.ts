@@ -77,7 +77,11 @@ test.describe('Next round flow', () => {
     await page.getByTestId('confirm-ok').click()
 
     await expect(page.getByText('Drawn', { exact: true })).toBeVisible()
-    await expect(page.getByText(/repeat\(s\) could not be avoided/i)).toBeVisible()
+    // Scope to the toast description: Reka briefly mirrors toast text into an
+    // aria-live announcer span, which would make a bare getByText match twice.
+    await expect(
+      page.locator('[data-slot="description"]').filter({ hasText: /repeat\(s\) could not be avoided/i }),
+    ).toBeVisible()
 
     await page.getByTestId('toggle-results').click()
     await expect(page.getByTestId('results-list')).toBeVisible()
