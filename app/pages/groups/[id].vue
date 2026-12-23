@@ -128,8 +128,8 @@
               class="mt-8 pt-6 border-t border-neutral-200/50 dark:border-white/10 space-y-4"
             >
               <div v-if="group?.status === 'drawn'">
-                <div class="flex items-start justify-between gap-4">
-                  <div>
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                  <div class="min-w-0 flex-1">
                     <h3
                       class="font-medium text-sm uppercase tracking-wide text-neutral-500 flex items-center gap-2"
                     >
@@ -157,18 +157,18 @@
                     v-for="pair in pairings"
                     :key="pair.id"
                     data-testid="result-row"
-                    class="px-4 py-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-3"
+                    class="px-4 py-2.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3"
                   >
                     <span class="font-medium truncate">{{ pair.giver }}</span>
                     <span
-                      class="flex items-center gap-1 text-primary-500"
+                      class="flex items-center gap-1 text-primary-500 shrink-0"
                       :title="$t('group.results.gives')"
                     >
                       <UIcon name="i-lucide-gift" class="w-4 h-4" />
                       <UIcon name="i-lucide-arrow-right" class="w-4 h-4" />
                     </span>
-                    <span class="truncate flex items-center gap-2">
-                      {{ pair.receiver }}
+                    <span class="min-w-0 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span class="truncate">{{ pair.receiver }}</span>
                       <UBadge
                         v-if="repeatOfRound(pair.id)"
                         color="warning"
@@ -278,28 +278,29 @@
 
             <ul class="space-y-2">
               <li
-                v-for="member in group?.members"
-                :key="member.id ?? member.name"
+                v-for="(member, index) in group?.members"
+                :key="member.id ?? `${member.name}-${index}`"
                 data-testid="member-row"
-                class="p-3 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 flex justify-between items-center transition-colors hover:bg-white/60 dark:hover:bg-white/10"
+                class="p-3 rounded-xl bg-white/40 dark:bg-white/5 border border-white/20 flex justify-between items-center gap-2 transition-colors hover:bg-white/60 dark:hover:bg-white/10"
               >
-                <div class="flex items-center gap-2">
-                  <span class="font-medium" data-testid="member-name">{{ member.name }}</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-medium truncate" data-testid="member-name">{{ member.name }}</span>
                 </div>
 
                 <div
                   v-if="group?.isAdmin && member.id"
-                  class="flex items-center gap-2"
+                  class="flex items-center gap-2 shrink-0"
                 >
                   <UButton
                     size="xs"
                     color="neutral"
                     variant="ghost"
                     icon="i-lucide-link"
+                    :aria-label="$t('group.actions.copyLink')"
                     data-testid="member-copy-link"
                     @click="copyToClipboard(getMemberUrl(member.id))"
                   >
-                    {{ $t("group.actions.copyLink") }}
+                    <span class="hidden sm:inline">{{ $t("group.actions.copyLink") }}</span>
                   </UButton>
                   <UButton
                     v-if="group.status === 'open'"
@@ -378,9 +379,13 @@ function getMemberUrl(memberId: string) {
   return "";
 }
 
-function copyToClipboard(text: string) {
-  navigator.clipboard.writeText(text);
-  toast.add({ title: t("group.toast.copied"), duration: 1500 });
+async function copyToClipboard(text: string) {
+  try {
+    await navigator.clipboard?.writeText(text);
+    toast.add({ title: t("group.toast.copied"), duration: 1500 });
+  } catch {
+    toast.add({ title: t("group.toast.error"), color: "error" });
+  }
 }
 
 // Add Member
@@ -388,12 +393,13 @@ const newMemberName = ref("");
 const addingMember = ref(false);
 
 async function addMember() {
-  if (!newMemberName.value) return;
+  const name = newMemberName.value.trim();
+  if (!name) return;
   addingMember.value = true;
   try {
     await $fetch(`/api/groups/${route.params.id}/members`, {
       method: "POST",
-      body: { name: newMemberName.value },
+      body: { name },
       headers: authHeaders(),
     });
     newMemberName.value = "";
@@ -436,6 +442,14 @@ function onCancel() {
   confirmState.value.isOpen = false;
   confirmState.value.resolve(false);
 }
+
+// Closing the modal via Escape / overlay counts as "cancel"
+watch(
+  () => confirmState.value.isOpen,
+  (open) => {
+    if (!open) confirmState.value.resolve(false);
+  }
+);
 
 function authHeaders() {
   return { Authorization: route.query.token ? `Bearer ${route.query.token}` : "" };

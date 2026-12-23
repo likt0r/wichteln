@@ -646,8 +646,12 @@ function formatDate(value: string | Date) {
   });
 }
 
-function copy(text: string) {
-  navigator.clipboard.writeText(text);
-  toast.add({ title: t("group.toast.copied"), duration: 1500 });
+async function copy(text: string) {
+  try {
+    await navigator.clipboard?.writeText(text);
+    toast.add({ title: t("group.toast.copied"), duration: 1500 });
+  } catch {
+    toast.add({ title: t("group.toast.error"), color: "error" });
+  }
 }
 </script>
