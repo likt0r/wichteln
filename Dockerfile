@@ -8,7 +8,7 @@ FROM --platform=$BUILDPLATFORM oven/bun:1-alpine AS builder
 WORKDIR /app
 
 # Copy package files
-COPY package.json bun.lock* ./
+COPY package.json bun.lock* bunfig.toml* ./
 
 # Install build dependencies for native modules.
 # nodejs: the Nuxt CLI runs under Node when available (as locally and in CI);
@@ -38,9 +38,11 @@ RUN addgroup --system --gid 1001 nodejs && \
 # Copy built application from builder
 COPY --from=builder --chown=nuxtjs:nodejs /app/.output ./.output
 
-# Copy migration files and package.json
+# Copy migration files, package files and lockfile
 COPY --from=builder --chown=nuxtjs:nodejs /app/server/database ./server/database
 COPY --from=builder --chown=nuxtjs:nodejs /app/package.json ./package.json
+COPY --from=builder --chown=nuxtjs:nodejs /app/bun.lock ./bun.lock
+COPY --from=builder --chown=nuxtjs:nodejs /app/bunfig.toml ./bunfig.toml
 
 # Install ONLY production dependencies for the migration script.
 # This also provides the target-platform binary of @takumi-rs/core (OG images).

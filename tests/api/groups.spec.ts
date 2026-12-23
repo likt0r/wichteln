@@ -8,8 +8,8 @@ import {
 } from '../helpers'
 
 test.describe('Group creation and public access', () => {
-  test('creates group and returns id+adminToken', async ({ request }) => {
-    const res = await request.post(`${BASE_URL}/api/groups`, { data: { name: 'My Group' } })
+  test('creates group and returns id+adminToken @smoke', async ({ request }) => {
+    const res = await request.post(`${BASE_URL}/api/groups`, { data: { name: '  My Group  ' } })
     expect(res.status()).toBe(200)
     const body = await res.json()
     expect(body.id).toBeTruthy()
@@ -17,12 +17,16 @@ test.describe('Group creation and public access', () => {
     expect(body.name).toBe('My Group')
   })
 
-  test('rejects missing name', async ({ request }) => {
-    const res = await request.post(`${BASE_URL}/api/groups`, { data: {} })
-    expect(res.status()).toBe(400)
+  test('rejects missing, empty, or whitespace-only name', async ({ request }) => {
+    for (const data of [{}, { name: '' }, { name: '   ' }, { name: 123 }]) {
+      const res = await request.post(`${BASE_URL}/api/groups`, { data })
+      expect(res.status()).toBe(400)
+    }
+    const noBody = await request.post(`${BASE_URL}/api/groups`)
+    expect(noBody.status()).toBe(400)
   })
 
-  test('GET group without token does not leak IDs/targets/adminToken', async ({ request }) => {
+  test('GET group without token does not leak IDs/targets/adminToken @smoke', async ({ request }) => {
     const g = await createGroup(request)
     const m1 = await addMember(request, g.id, { name: 'Alice' }, { token: g.adminToken })
     const m2 = await addMember(request, g.id, { name: 'Bob' }, { token: g.adminToken })

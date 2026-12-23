@@ -238,6 +238,7 @@
                           class="hidden sm:inline-flex cursor-grab active:cursor-grabbing p-1 rounded text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/10"
                           :title="$t('admin.edit.dragHandle')"
                           :aria-label="$t('admin.edit.dragHandle')"
+                          data-testid="admin-drag-handle"
                           @dragstart="onDragStart(row.id, $event)"
                           @dragend="onDragEnd"
                         >
@@ -257,6 +258,7 @@
                         <span
                           v-if="problem(row.id) === 'self'"
                           class="text-xs text-error flex items-center gap-1"
+                          data-testid="admin-self-assigned"
                         >
                           <UIcon name="i-lucide-triangle-alert" class="w-4 h-4" />
                           {{ $t("admin.edit.selfAssigned") }}
@@ -267,6 +269,7 @@
                           variant="subtle"
                           size="sm"
                           icon="i-lucide-history"
+                          data-testid="admin-row-repeat"
                         >
                           {{ $t("group.repeat.badge", { n: repeatRound(row.id, draft[row.id]) }) }}
                         </UBadge>
@@ -275,6 +278,7 @@
                           color="warning"
                           variant="subtle"
                           size="sm"
+                          data-testid="admin-row-changed"
                         >
                           {{ $t("admin.edit.changed") }}
                         </UBadge>
@@ -646,8 +650,12 @@ function formatDate(value: string | Date) {
   });
 }
 
-function copy(text: string) {
-  navigator.clipboard.writeText(text);
-  toast.add({ title: t("group.toast.copied"), duration: 1500 });
+async function copy(text: string) {
+  try {
+    await navigator.clipboard?.writeText(text);
+    toast.add({ title: t("group.toast.copied"), duration: 1500 });
+  } catch {
+    toast.add({ title: t("group.toast.error"), color: "error" });
+  }
 }
 </script>

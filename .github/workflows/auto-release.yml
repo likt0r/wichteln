@@ -1,0 +1,144 @@
+name: Auto Release
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      skip_debounce:
+        description: "Skip the 15-minute debounce wait and merge immediately if CI on main is green"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  auto-release:
+    name: Check, Merge & Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - name: Check release PR and merge when ready
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SKIP_DEBOUNCE: ${{ inputs.skip_debounce == true }}
+        run: |
+          set -euo pipefail
+
+          PR_JSON=$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --state open \
+            --label "autorelease: pending" \
+            --json number,mergeable,mergeStateStatus,updatedAt \
+            --limit 1)
+
+          if [ "$(echo "$PR_JSON" | jq 'length')" -eq 0 ]; then
+            echo "No open autorelease: pending PR found."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          PR_NUMBER=$(echo "$PR_JSON" | jq -r '.[0].number')
+          MERGEABLE=$(echo "$PR_JSON" | jq -r '.[0].mergeable')
+          MERGE_STATE=$(echo "$PR_JSON" | jq -r '.[0].mergeStateStatus')
+          PR_UPDATED_AT=$(echo "$PR_JSON" | jq -r '.[0].updatedAt')
+
+          echo "Found release PR #${PR_NUMBER} (mergeable=${MERGEABLE}, state=${MERGE_STATE}, updatedAt=${PR_UPDATED_AT})"
+
+          if [ "$MERGEABLE" != "MERGEABLE" ] || [ "$MERGE_STATE" = "DIRTY" ] || [ "$MERGE_STATE" = "CONFLICTING" ]; then
+            echo "PR #${PR_NUMBER} is not cleanly mergeable yet; skipping."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ACTIVE_RUNS=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&per_page=20" \
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested")] | length')
+
+          if [ "$ACTIVE_RUNS" -gt 0 ]; then
+            echo "Found ${ACTIVE_RUNS} active ci.yml run(s) on main; skipping."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          MAIN_HEAD_JSON=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main")
+          MAIN_SHA=$(echo "$MAIN_HEAD_JSON" | jq -r '.sha')
+          MAIN_COMMIT_DATE=$(echo "$MAIN_HEAD_JSON" | jq -r '.commit.committer.date')
+
+          LATEST_CONCLUSION=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&head_sha=${MAIN_SHA}&status=completed&per_page=1" \
+            --jq '.workflow_runs[0].conclusion // ""')
+
+          if [ "$LATEST_CONCLUSION" != "success" ]; then
+            echo "Latest completed ci.yml run on main HEAD (${MAIN_SHA}) is '${LATEST_CONCLUSION:-none}', not 'success'; skipping."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$SKIP_DEBOUNCE" != "true" ]; then
+            MAIN_TS=$(date -u -d "$MAIN_COMMIT_DATE" +%s)
+            PR_TS=$(date -u -d "$PR_UPDATED_AT" +%s)
+            LATEST_TS=$MAIN_TS
+            if [ "$PR_TS" -gt "$LATEST_TS" ]; then
+              LATEST_TS=$PR_TS
+            fi
+            NOW_TS=$(date -u +%s)
+            ELAPSED=$((NOW_TS - LATEST_TS))
+            if [ "$ELAPSED" -lt 900 ]; then
+              echo "Debounce active (${ELAPSED}s / 900s elapsed since latest main commit or PR update); waiting."
+              echo "merged=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            echo "Debounce skipped via workflow_dispatch input."
+          fi
+
+          echo "Merging release PR #${PR_NUMBER}..."
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
+
+          STATE=""
+          for _ in $(seq 1 30); do
+            STATE=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json state --jq '.state')
+            if [ "$STATE" = "MERGED" ]; then
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$STATE" != "MERGED" ]; then
+            echo "PR #${PR_NUMBER} did not reach MERGED state (current: ${STATE:-unknown})" >&2
+            exit 1
+          fi
+
+          echo "PR #${PR_NUMBER} merged successfully."
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run release-please
+        if: steps.merge.outputs.merged == 'true'
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish-release:
+    name: Publish Release
+    needs: [auto-release]
+    if: needs.auto-release.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-release.yml
+    with:
+      tag_name: ${{ needs.auto-release.outputs.tag_name }}
+    secrets: inherit

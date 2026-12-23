@@ -28,7 +28,7 @@ test.describe('Draw API', () => {
     expect(res.status()).toBe(401)
   })
 
-  test('draw with group token succeeds and assigns everyone', async ({ request }) => {
+  test('draw with group token succeeds and assigns everyone @smoke', async ({ request }) => {
     const g = await createGroup(request)
     await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })
     await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })

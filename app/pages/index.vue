@@ -54,13 +54,14 @@ const toast = useToast()
 const router = useRouter()
 
 async function onSubmit() {
-  if (!state.name) return
+  const name = state.name.trim()
+  if (!name) return
 
   loading.value = true
   try {
     const data = await $fetch('/api/groups', {
       method: 'POST',
-      body: { name: state.name }
+      body: { name }
     })
     
     // Redirect to admin page

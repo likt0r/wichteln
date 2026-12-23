@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test'
 import {
   addMember,
+  adminLogin,
+  ADMIN_PASSWORD,
+  cookieFromSetCookie,
   createGroup,
   drawGroup,
   getGroup,
   nextRound,
+  randomIp,
 } from '../helpers'
 
 test.describe('Next round API', () => {
@@ -13,8 +17,24 @@ test.describe('Next round API', () => {
     await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })
     await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
     await drawGroup(request, g.id, { token: g.adminToken })
-    const res = await nextRound(request, g.id)
-    expect(res.status()).toBe(401)
+    expect((await nextRound(request, g.id)).status()).toBe(401)
+    expect((await nextRound(request, g.id, { token: 'wrong-token' })).status()).toBe(401)
+  })
+
+  test('next-round works with global admin session', async ({ request }) => {
+    const g = await createGroup(request)
+    await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })
+    await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
+    await drawGroup(request, g.id, { token: g.adminToken })
+
+    const login = await adminLogin(request, ADMIN_PASSWORD, { xForwardedFor: randomIp() })
+    expect(login.status()).toBe(200)
+    const cookie = cookieFromSetCookie(login.headers()['set-cookie'] ?? null)
+    const res = await nextRound(request, g.id, { adminSessionCookie: cookie })
+    expect(res.status()).toBe(200)
+    const body = await res.json()
+    expect(body.round).toBe(2)
+    expect(body.existing).toBe(false)
   })
 
   test('next-round requires drawn group', async ({ request }) => {

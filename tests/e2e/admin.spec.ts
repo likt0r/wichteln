@@ -10,7 +10,7 @@ import {
   randomIp,
   uniqueName,
 } from '../helpers'
-import { fillByTestId, gotoAndHydrate } from './helpers'
+import { fillByTestId, gotoAndHydrate, reloadAndHydrate, visibleToasts } from './helpers'
 
 async function loginContext(browser: import('@playwright/test').Browser, ip = randomIp()) {
   const context = await browser.newContext({ baseURL: BASE_URL, locale: 'en-US', extraHTTPHeaders: { 'X-Forwarded-For': ip } })
@@ -35,13 +35,11 @@ test.describe('Global admin UI', () => {
     const context = await browser.newContext({ baseURL: NOADMIN_BASE_URL, locale: 'en-US' })
     const page = await context.newPage()
     await gotoAndHydrate(page, '/admin')
-    await expect(
-      page.getByText('The admin overview is disabled. Set the NUXT_ADMIN_PASSWORD environment variable to enable it.', { exact: true })
-    ).toBeVisible()
+    await expect(page.getByTestId('admin-disabled')).toBeVisible()
     await context.close()
   })
 
-  test('wrong password shows error, correct login shows groups, logout works', async ({ browser, request }) => {
+  test('wrong password shows error, correct login persists across reload, logout works @smoke', async ({ browser, request }) => {
     const g = await createGroup(request, uniqueName('AdminVisible'))
     const ip = randomIp()
     const context = await browser.newContext({ baseURL: BASE_URL, locale: 'en-US', extraHTTPHeaders: { 'X-Forwarded-For': ip } })
@@ -55,6 +53,11 @@ test.describe('Global admin UI', () => {
     await fillByTestId(page, 'admin-password', ADMIN_PASSWORD)
     await page.getByTestId('admin-login-submit').click()
     await expect(page.getByTestId('admin-groups-search')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByTestId('admin-groups-table')).toContainText(g.name)
+
+    // Session persists across full page reload
+    await reloadAndHydrate(page)
+    await expect(page.getByTestId('admin-groups-search')).toBeVisible()
     await expect(page.getByTestId('admin-groups-table')).toContainText(g.name)
 
     await fillByTestId(page, 'admin-groups-search', 'definitely-not-present-zzz')
@@ -115,11 +118,10 @@ test.describe('Global admin UI', () => {
     await getRow('Alice').getByRole('combobox').click()
     await page.getByRole('option', { name: 'Carol', exact: true }).click()
 
-    await expect(page.getByText('changed', { exact: true }).first()).toBeVisible()
-    await expect(page.getByText('would gift themselves').first()).toBeVisible()
+    await expect(getRow('Alice').getByTestId('admin-row-changed')).toBeVisible()
+    await expect(getRow('Bob').getByTestId('admin-self-assigned')).toBeVisible()
     await expect(page.getByTestId('admin-save-assignments')).toBeDisabled()
 
-    // Fix by also changing Bob to Alice (swap Bob/Carol effectively): set Bob to Dave? easier reset then do valid swap.
     await page.getByTestId('admin-reset-assignments').click()
     await expect(page.getByTestId('admin-save-assignments')).toHaveCount(0)
     await expect.poll(() => readReceiver('Alice')).toBe('Bob')
@@ -128,12 +130,12 @@ test.describe('Global admin UI', () => {
     await getRow('Alice').getByRole('combobox').click()
     await page.getByRole('option', { name: 'Dave', exact: true }).click()
     await expect(page.getByTestId('admin-save-assignments')).toBeEnabled()
-    await expect(page.getByText('would gift themselves')).toHaveCount(0)
+    await expect(page.getByTestId('admin-self-assigned')).toHaveCount(0)
 
     await page.getByTestId('admin-save-assignments').click()
-    await expect(page.getByText('Draw saved', { exact: true })).toBeVisible()
+    await expect(visibleToasts(page).filter({ hasText: 'Draw saved' })).toBeVisible()
 
-    await gotoAndHydrate(page, `/admin/groups/${g.id}`)
+    await reloadAndHydrate(page)
     await expect(page.getByTestId('admin-member-row')).toHaveCount(4)
     await expect.poll(() => readReceiver('Alice')).toBe('Dave')
     await expect.poll(() => readReceiver('Bob')).toBe('Carol')
@@ -150,7 +152,7 @@ test.describe('Global admin UI', () => {
     // Drag & drop: swap Alice and Bob receivers.
     // Current: Alice->Dave, Bob->Carol, Carol->Bob, Dave->Alice
     // swap(Alice,Bob) => Alice->Carol, Bob->Dave, Carol->Bob, Dave->Alice (valid)
-    await getRow('Alice').locator('[aria-label="Drag to swap"]').dragTo(getRow('Bob'))
+    await getRow('Alice').getByTestId('admin-drag-handle').dragTo(getRow('Bob'))
     await expect.poll(() => readReceiver('Alice')).toBe('Carol')
     await expect.poll(() => readReceiver('Bob')).toBe('Dave')
     await expect.poll(() => readReceiver('Carol')).toBe('Bob')
@@ -172,7 +174,7 @@ test.describe('Global admin UI', () => {
     const { context, page } = await loginContext(browser, randomIp())
     await gotoAndHydrate(page, `/admin/groups/${g.id}`)
     await expect(page.getByTestId('admin-member-row')).toHaveCount(3)
-    await expect(page.locator('[role="combobox"]')).toHaveCount(0)
+    await expect(page.getByRole('combobox')).toHaveCount(0)
     await expect(page.getByTestId('admin-save-assignments')).toHaveCount(0)
     await context.close()
   })
@@ -203,6 +205,9 @@ test.describe('Global admin UI', () => {
     await fillByTestId(page, 'admin-add-member-input', 'Dave')
     await page.getByTestId('admin-add-member-submit').click()
     await expect(page.getByTestId('admin-member-row').filter({ hasText: 'Dave' })).toHaveCount(1)
+    await expect(page.getByTestId('admin-member-row')).toHaveCount(4)
+
+    await reloadAndHydrate(page)
     await expect(page.getByTestId('admin-member-row')).toHaveCount(4)
 
     await page.getByTestId('admin-start-draw').click()

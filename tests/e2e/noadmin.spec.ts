@@ -7,6 +7,6 @@ test.describe('No-admin server', () => {
 
   test('admin page shows disabled message', async ({ page }) => {
     await gotoAndHydrate(page, '/admin')
-    await expect(page.getByText('The admin overview is disabled. Set the NUXT_ADMIN_PASSWORD environment variable to enable it.', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('admin-disabled')).toBeVisible()
   })
 })

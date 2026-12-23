@@ -27,6 +27,7 @@
         <div
           v-if="session && !session.enabled"
           class="text-center py-10 text-neutral-600 dark:text-neutral-400"
+          data-testid="admin-disabled"
         >
           <UIcon name="i-lucide-lock" class="w-10 h-10 mx-auto mb-4" />
           <p>{{ $t("admin.disabled") }}</p>

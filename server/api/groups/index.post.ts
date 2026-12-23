@@ -2,8 +2,8 @@ import { groups } from '../../database/schema';
 import { generateId, generateToken } from '../../utils/id';
 
 export default defineEventHandler(async (event) => {
-  const body = await readBody(event);
-  const { name } = body;
+  const body = await readBody<{ name?: unknown }>(event).catch(() => null);
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
 
   if (!name) {
     throw createError({
