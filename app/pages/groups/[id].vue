@@ -1,7 +1,7 @@
 <template>
   <UContainer class="py-10">
     <div v-if="pending" class="text-center">Lade...</div>
-    <div v-else-if="error" class="text-center text-red-500">
+    <div v-else-if="error" class="text-center text-red-500" data-testid="group-not-found">
       Gruppe nicht gefunden
     </div>
     <div v-else>
@@ -18,6 +18,7 @@
                 variant="subtle"
                 size="lg"
                 icon="i-lucide-repeat"
+                data-testid="group-round"
               >
                 {{ $t("group.round", { n: group?.round }) }}
               </UBadge>
@@ -25,6 +26,7 @@
                 :color="group?.status === 'open' ? 'info' : 'success'"
                 variant="subtle"
                 size="lg"
+                data-testid="group-status"
               >
                 {{
                   group?.status === "open" ? $t("group.open") : $t("group.drawn")
@@ -45,6 +47,7 @@
         <div class="p-6">
           <div
             v-if="group?.isAdmin"
+            data-testid="group-admin-area"
             class="mb-8 p-6 bg-white/40 dark:bg-white/5 rounded-xl border border-white/20 backdrop-blur-sm"
           >
             <h2 class="text-lg font-semibold mb-2 flex items-center gap-2">
@@ -175,6 +178,7 @@
                         variant="subtle"
                         size="sm"
                         icon="i-lucide-history"
+                        data-testid="repeat-badge"
                       >
                         {{ $t("group.repeat.badge", { n: repeatOfRound(pair.id) }) }}
                       </UBadge>

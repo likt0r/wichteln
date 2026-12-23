@@ -1,9 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { addMember, createGroup, drawGroup } from '../helpers'
-import { gotoAndHydrate } from './helpers'
+import { gotoAndHydrate, reloadAndHydrate } from './helpers'
 
 test.describe('Member page', () => {
-  test('shows waiting before draw, then reveals target after draw', async ({ page, request }) => {
+  test('shows waiting before draw, then reveals target after draw @smoke', async ({ page, request }) => {
     const g = await createGroup(request)
     const m1 = await (await addMember(request, g.id, { name: 'Alice' }, { token: g.adminToken })).json()
     await addMember(request, g.id, { name: 'Bob' }, { token: g.adminToken })
@@ -23,6 +23,12 @@ test.describe('Member page', () => {
 
     await page.getByTestId('reveal-card').click()
     await expect(page.getByTestId('reveal-target')).toHaveCount(0)
+
+    await reloadAndHydrate(page)
+    await expect(page.getByTestId('member-result')).toBeVisible()
+    await expect(page.getByTestId('reveal-target')).toHaveCount(0)
+    await page.getByTestId('reveal-card').click()
+    await expect(page.getByTestId('reveal-target')).toHaveText('Bob')
   })
 
   test('invalid member id shows error', async ({ page }) => {

@@ -17,14 +17,22 @@ export async function gotoAndHydrate(page: Page, url: string) {
   await waitForHydration(page)
 }
 
+export async function reloadAndHydrate(page: Page) {
+  await page.reload()
+  await waitForHydration(page)
+}
+
 export function fieldByTestId(page: Page, testId: string) {
-  return page.locator(
-    `input[data-testid="${testId}"], textarea[data-testid="${testId}"], [data-testid="${testId}"] input, [data-testid="${testId}"] textarea`
-  ).first()
+  return page.getByTestId(testId)
 }
 
 export async function fillByTestId(page: Page, testId: string, value: string) {
   const field = fieldByTestId(page, testId)
   await expect(field).toBeVisible()
   await field.fill(value)
+}
+
+/** Visible toast items inside the notifications region (excludes Reka's off-screen announcer span). */
+export function visibleToasts(page: Page) {
+  return page.getByRole('region').getByRole('listitem')
 }

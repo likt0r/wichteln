@@ -21,12 +21,14 @@ test.describe('Global admin API', () => {
     expect(body.authenticated).toBe(false)
   })
 
-  test('login returns 404 on no-admin server', async ({ request }) => {
+  test('login and admin groups return 404 on no-admin server', async ({ request }) => {
     const res = await adminLogin(request, 'anything', { baseURL: NOADMIN_BASE_URL, xForwardedFor: randomIp() })
     expect(res.status()).toBe(404)
+    const groupsRes = await request.get(`${NOADMIN_BASE_URL}/api/admin/groups`)
+    expect(groupsRes.status()).toBe(404)
   })
 
-  test('login fails with wrong password and succeeds with correct one', async ({ request }) => {
+  test('login fails with wrong password and succeeds with correct one @smoke', async ({ request }) => {
     const ip = randomIp()
     const bad = await adminLogin(request, 'wrong', { xForwardedFor: ip })
     expect(bad.status()).toBe(401)
@@ -85,6 +87,9 @@ test.describe('Global admin API', () => {
     expect(body.id).toBe(g.id)
     expect(body.adminToken).toBe(g.adminToken)
     expect(body.members.length).toBe(1)
+
+    const missing = await request.get(`${BASE_URL}/api/admin/groups/does-not-exist`, { headers: { Cookie: cookie } })
+    expect(missing.status()).toBe(404)
   })
 
   test('5 failed logins lock the IP', async ({ request }) => {

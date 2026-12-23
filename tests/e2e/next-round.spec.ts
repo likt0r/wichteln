@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { addMember, createGroup, deleteMember, drawGroup, getGroup, nextRound, uniqueName } from '../helpers'
-import { gotoAndHydrate } from './helpers'
+import { gotoAndHydrate, reloadAndHydrate, visibleToasts } from './helpers'
 
 async function goToAdmin(page: Page, groupId: string, token: string) {
   await gotoAndHydrate(page, `/groups/${groupId}?token=${token}`)
@@ -20,12 +20,16 @@ test.describe('Next round flow', () => {
     await page.getByTestId('confirm-ok').click()
 
     await expect(page).toHaveURL(/\/groups\/[A-Za-z0-9]+\?token=/)
-    await expect(page.getByText('Round 2', { exact: true })).toBeVisible()
-    await expect(page.getByText('Open', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('group-round')).toHaveText('Round 2')
+    await expect(page.getByTestId('group-status')).toHaveText('Open')
     await expect(page.getByTestId('member-row')).toHaveCount(3)
     for (const name of ['Alice', 'Bob', 'Carol']) {
       await expect(page.getByTestId('member-row').getByText(name, { exact: true })).toHaveCount(1)
     }
+
+    await reloadAndHydrate(page)
+    await expect(page.getByTestId('group-round')).toHaveText('Round 2')
+    await expect(page.getByTestId('member-row')).toHaveCount(3)
 
     await page.getByRole('link', { name: 'Back to round 1' }).click()
     await expect(page).toHaveURL(new RegExp(`/groups/${g.id}\\?token=`))
@@ -54,7 +58,10 @@ test.describe('Next round flow', () => {
 
     await page.getByTestId('start-draw').click()
     await page.getByTestId('confirm-ok').click()
-    await expect(page.getByText('Drawn', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('group-status')).toHaveText('Drawn')
+
+    await reloadAndHydrate(page)
+    await expect(page.getByTestId('group-status')).toHaveText('Drawn')
 
     const round2 = await (await getGroup(request, nr.id, { token: nr.adminToken })).json()
     const round1 = await (await getGroup(request, g.id, { token: g.adminToken })).json()
@@ -76,15 +83,14 @@ test.describe('Next round flow', () => {
     await page.getByTestId('start-draw').click()
     await page.getByTestId('confirm-ok').click()
 
-    await expect(page.getByText('Drawn', { exact: true })).toBeVisible()
-    // Scope to the toast description: Reka briefly mirrors toast text into an
-    // aria-live announcer span, which would make a bare getByText match twice.
+    await expect(page.getByTestId('group-status')).toHaveText('Drawn')
     await expect(
-      page.locator('[data-slot="description"]').filter({ hasText: /repeat\(s\) could not be avoided/i }),
+      visibleToasts(page).filter({ hasText: /repeat\(s\) could not be avoided/i }),
     ).toBeVisible()
 
     await page.getByTestId('toggle-results').click()
     await expect(page.getByTestId('results-list')).toBeVisible()
-    await expect(page.getByText('already in round 1')).toHaveCount(2)
+    await expect(page.getByTestId('repeat-badge')).toHaveCount(2)
+    await expect(page.getByTestId('repeat-badge').filter({ hasText: 'already in round 1' })).toHaveCount(2)
   })
 })

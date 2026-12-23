@@ -19,6 +19,7 @@
           :model-value="locale"
           :locales="selectLocales"
           class="w-40"
+          data-testid="locale-select"
           @update:model-value="onLocaleChange"
         />
       </footer>

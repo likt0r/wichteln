@@ -13,7 +13,7 @@ import {
 } from '../helpers'
 
 test.describe('Member management API', () => {
-  test('add member by name requires auth', async ({ request }) => {
+  test('add member by name requires auth @smoke', async ({ request }) => {
     const g = await createGroup(request)
     const noAuth = await addMember(request, g.id, { name: 'Alice' })
     expect(noAuth.status()).toBe(401)
@@ -29,6 +29,30 @@ test.describe('Member management API', () => {
     expect(body.id).toBeTruthy()
   })
 
+  test('GET member returns waiting state then target after draw, 404 for unknown @smoke', async ({ request }) => {
+    const g = await createGroup(request)
+    const m1 = await (await addMember(request, g.id, { name: 'Alice' }, { token: g.adminToken })).json()
+    await addMember(request, g.id, { name: 'Bob' }, { token: g.adminToken })
+
+    const before = await request.get(`${BASE_URL}/api/members/${m1.id}`)
+    expect(before.status()).toBe(200)
+    const beforeBody = await before.json()
+    expect(beforeBody.member).toEqual({ id: m1.id, name: 'Alice' })
+    expect(beforeBody.group.status).toBe('open')
+    expect(beforeBody.target).toBeNull()
+
+    await drawGroup(request, g.id, { token: g.adminToken })
+
+    const after = await request.get(`${BASE_URL}/api/members/${m1.id}`)
+    expect(after.status()).toBe(200)
+    const afterBody = await after.json()
+    expect(afterBody.group.status).toBe('drawn')
+    expect(afterBody.target).toEqual({ name: 'Bob' })
+
+    const missing = await request.get(`${BASE_URL}/api/members/does-not-exist`)
+    expect(missing.status()).toBe(404)
+  })
+
   test('add member by name works with global admin session', async ({ request }) => {
     const g = await createGroup(request)
     const login = await adminLogin(request, ADMIN_PASSWORD, { xForwardedFor: randomIp() })
@@ -41,10 +65,12 @@ test.describe('Member management API', () => {
     expect(res.status()).toBe(200)
   })
 
-  test('rejects add member with missing name', async ({ request }) => {
+  test('rejects add member with missing or whitespace-only name', async ({ request }) => {
     const g = await createGroup(request)
-    const res = await addMember(request, g.id, {}, { token: g.adminToken })
-    expect(res.status()).toBe(400)
+    for (const body of [{}, { name: '' }, { name: '   ' }]) {
+      const res = await addMember(request, g.id, body, { token: g.adminToken })
+      expect(res.status()).toBe(400)
+    }
   })
 
   test('rejects add member to unknown group', async ({ request }) => {
@@ -61,7 +87,7 @@ test.describe('Member management API', () => {
     expect(res.status()).toBe(403)
   })
 
-  test('personId re-add requires auth (group token)', async ({ request }) => {
+  test('personId re-add requires auth and rejects duplicate re-add', async ({ request }) => {
     const g = await createGroup(request)
     await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })
     await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
@@ -93,6 +119,10 @@ test.describe('Member management API', () => {
     // correct token
     const ok = await addMember(request, nextBody.id, { personId: former.personId }, { token: nextBody.adminToken })
     expect(ok.status()).toBe(200)
+
+    // duplicate re-add (person already present in this round)
+    const dup = await addMember(request, nextBody.id, { personId: former.personId }, { token: nextBody.adminToken })
+    expect(dup.status()).toBe(400)
   })
 
   test('personId must be real former participant of series', async ({ request }) => {
@@ -108,22 +138,27 @@ test.describe('Member management API', () => {
     expect(res.status()).toBe(400)
   })
 
-  test('delete member requires auth and works with group token', async ({ request }) => {
+  test('delete member requires auth and works with group token or global admin', async ({ request }) => {
     const g = await createGroup(request)
-    const m = await (await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })).json()
-    await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })
+    const m1 = await (await addMember(request, g.id, { name: 'A' }, { token: g.adminToken })).json()
+    const m2 = await (await addMember(request, g.id, { name: 'B' }, { token: g.adminToken })).json()
 
-    const noAuth = await deleteMember(request, g.id, m.id)
+    const noAuth = await deleteMember(request, g.id, m1.id)
     expect(noAuth.status()).toBe(401)
 
-    const wrong = await deleteMember(request, g.id, m.id, { token: 'bad' })
+    const wrong = await deleteMember(request, g.id, m1.id, { token: 'bad' })
     expect(wrong.status()).toBe(401)
 
-    const ok = await deleteMember(request, g.id, m.id, { token: g.adminToken })
+    const ok = await deleteMember(request, g.id, m1.id, { token: g.adminToken })
     expect(ok.status()).toBe(200)
 
+    const login = await adminLogin(request, ADMIN_PASSWORD, { xForwardedFor: randomIp() })
+    const cookie = cookieFromSetCookie(login.headers()['set-cookie'] ?? null)
+    const okAdmin = await deleteMember(request, g.id, m2.id, { adminSessionCookie: cookie })
+    expect(okAdmin.status()).toBe(200)
+
     const gAfter = await (await getGroup(request, g.id, { token: g.adminToken })).json()
-    expect(gAfter.members.find((x: { id: string }) => x.id === m.id)).toBeUndefined()
+    expect(gAfter.members).toHaveLength(0)
   })
 
   test('cannot delete member from drawn group', async ({ request }) => {
