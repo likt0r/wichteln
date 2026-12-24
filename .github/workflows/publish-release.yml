@@ -27,7 +27,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout release tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag_name }}
 
@@ -136,7 +136,7 @@ jobs:
       is_stable: ${{ steps.ver.outputs.is_stable }}
     steps:
       - name: Checkout release tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag_name }}
 
