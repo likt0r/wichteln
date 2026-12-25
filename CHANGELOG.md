@@ -1,0 +1,10 @@
+# Changelog
+
+## [1.0.2](https://github.com/likt0r/wichteln/compare/v1.0.1...v1.0.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deps:** update vue-tsc to 3.4.4 ([456101d](https://github.com/likt0r/wichteln/commit/456101d54fd0d6d2cf59ea382f58795f7b5698ea))
+* **deps:** update vue-tsc to 3.4.4 ([499c638](https://github.com/likt0r/wichteln/commit/499c63822bec79ea28ba560650052e407f015d32))
+* trim group/member names, resolve dismissed confirm modals, fix mobile overflow ([d353312](https://github.com/likt0r/wichteln/commit/d353312655bc820e415d10fa4bd44db0097f9438))
