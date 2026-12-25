@@ -4,5 +4,14 @@
     "github>likt0r/renovate-config",
     "github>likt0r/renovate-config:npm"
   ],
-  "timezone": "Europe/Berlin"
+  "timezone": "Europe/Berlin",
+  "platformAutomerge": false,
+  "automergeStrategy": "squash",
+  "packageRules": [
+    {
+      "description": "Automerge non-major updates once every CI check on the PR is green. Renovate merges itself (platformAutomerge: false) because main has no required checks: they would block the release-please PR, which gets no CI runs.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest", "lockFileMaintenance"],
+      "automerge": true
+    }
+  ]
 }
