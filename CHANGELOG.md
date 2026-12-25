@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3](https://github.com/likt0r/wichteln/compare/v1.0.2...v1.0.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **deploy:** use the Portainer stack name wichteln ([9fe2e6a](https://github.com/likt0r/wichteln/commit/9fe2e6aa3b50b3f21a7cb7d1cc1f261bc6e0e7ee))
+* **deploy:** use the Portainer stack name wichteln ([9f96cba](https://github.com/likt0r/wichteln/commit/9f96cba6477ffc42061cd5e4cc0ca564a5cec45d))
+
 ## [1.0.2](https://github.com/likt0r/wichteln/compare/v1.0.1...v1.0.2) (2026-12-25)
 
 
