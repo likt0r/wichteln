@@ -7,7 +7,8 @@ on:
 permissions: {}
 
 env:
-  STACK_NAME: ${{ github.repository }}
+  # Portainer stack name on mean-robot (stack id 39), not the GitHub repo name
+  STACK_NAME: wichteln
 
 jobs:
   deploy:
