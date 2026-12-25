@@ -125,7 +125,7 @@ jobs:
       - name: Run release-please
         if: steps.merge.outputs.merged == 'true'
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
           target-branch: main
           config-file: release-please-config.json
