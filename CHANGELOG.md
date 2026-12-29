@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.4](https://github.com/likt0r/wichteln/compare/v1.0.3...v1.0.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update dependency vue-router to v5.7.7 ([#34](https://github.com/likt0r/wichteln/issues/34)) ([8c6455a](https://github.com/likt0r/wichteln/commit/8c6455a4ead8f6b19baba98dbf06585ab72f4ef6))
+
 ## [1.0.3](https://github.com/likt0r/wichteln/compare/v1.0.2...v1.0.3) (2026-12-25)
 
 
