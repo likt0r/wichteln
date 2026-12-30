@@ -3,7 +3,7 @@
 # deadlocks under QEMU emulation, which multi-arch (arm64) builds would use.
 # The build output is platform independent; the only native module
 # (@takumi-rs/core) is installed for the target platform in the runner stage.
-FROM --platform=$BUILDPLATFORM oven/bun:1-alpine AS builder
+FROM --platform=$BUILDPLATFORM oven/bun:1-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS builder
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ COPY . .
 RUN bun run build
 
 # Production stage
-FROM oven/bun:1-alpine AS runner
+FROM oven/bun:1-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS runner
 
 WORKDIR /app
 
