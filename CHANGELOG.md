@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.5](https://github.com/likt0r/wichteln/compare/v1.0.4...v1.0.5) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update vue-router, vue-tsc and takumi ([#38](https://github.com/likt0r/wichteln/issues/38)) ([7792344](https://github.com/likt0r/wichteln/commit/7792344071c327194bf5f66afc22c7c7bc28364a))
+
 ## [1.0.4](https://github.com/likt0r/wichteln/compare/v1.0.3...v1.0.4) (2026-12-29)
 
 
