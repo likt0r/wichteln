@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.6](https://github.com/likt0r/wichteln/compare/v1.0.5...v1.0.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** pin dependencies ([#36](https://github.com/likt0r/wichteln/issues/36)) ([30598d5](https://github.com/likt0r/wichteln/commit/30598d5ca1d8dfdd2ca0a8c1dedc2a57d0d5270a))
+
 ## [1.0.5](https://github.com/likt0r/wichteln/compare/v1.0.4...v1.0.5) (2026-12-30)
 
 
