@@ -22,7 +22,7 @@
     "@nuxt/eslint": "1.17.0",
     "@nuxt/ui": "4.13.3",
     "@nuxtjs/i18n": "10.8.0",
-    "@takumi-rs/core": "2.24.1",
+    "@takumi-rs/core": "2.24.2",
     "drizzle-orm": "0.45.4",
     "eslint": "10.17.0",
     "nanoid": "6.0.2",
